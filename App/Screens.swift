@@ -562,6 +562,32 @@ struct SettingsView: View {
                     ))
                 }
 
+                Section("Random Stop Wait") {
+                    Toggle("Randomize wait time", isOn: $route.randomDwell)
+                    if route.randomDwell {
+                        Stepper("Minimum: \(Int(route.randomDwellMin))%", value: $route.randomDwellMin, in: 0...200, step: 5)
+                        Stepper("Maximum: \(Int(route.randomDwellMax))%", value: $route.randomDwellMax, in: 0...200, step: 5)
+                        LabeledContent("Base wait") {
+                            Text("\(Int(route.dwell)) s")
+                        }
+                        Text("Each stop chooses a new wait between the minimum and maximum percentages of the base wait. A base wait of 0 disables waiting. Changes apply at the next stop; ETA is approximate.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
+                Section("Random Speed") {
+                    Toggle("Randomize movement speed", isOn: $route.randomSpeed)
+                    if route.randomSpeed {
+                        Stepper("Minimum: \(Int(route.randomSpeedMin))%", value: $route.randomSpeedMin, in: 10...200, step: 5)
+                        Stepper("Maximum: \(Int(route.randomSpeedMax))%", value: $route.randomSpeedMax, in: 10...200, step: 5)
+                        Stepper("Change every: \(Int(route.randomSpeedInterval)) s", value: $route.randomSpeedInterval, in: 1...300, step: 1)
+                        Text("A new target-speed multiplier is selected at the configured interval and held until the next change. The base speed is \(Int(route.kmh)) km/h. Traffic is applied separately, and acceleration remains smooth. ETA is approximate.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+
                 Section("Appearance") {
                     Picker("Theme", selection: $theme) {
                         Text("System").tag(0)

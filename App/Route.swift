@@ -40,6 +40,51 @@ final class RouteEngine: ObservableObject {
     @Published var dwell = UserDefaults.standard.object(forKey: "dwell") as? Double ?? 15.0 {
         didSet { UserDefaults.standard.set(dwell, forKey: "dwell") }
     }
+    @Published var randomDwell = UserDefaults.standard.object(forKey: "randomDwell") as? Bool ?? false {
+        didSet { UserDefaults.standard.set(randomDwell, forKey: "randomDwell") }
+    }
+    @Published var randomDwellMin = UserDefaults.standard.object(forKey: "randomDwellMin") as? Double ?? 50.0 {
+        didSet {
+            let value = min(max(randomDwellMin, 0), 200)
+            if value != randomDwellMin { randomDwellMin = value }
+            if randomDwellMax < value { randomDwellMax = value }
+            UserDefaults.standard.set(value, forKey: "randomDwellMin")
+        }
+    }
+    @Published var randomDwellMax = UserDefaults.standard.object(forKey: "randomDwellMax") as? Double ?? 150.0 {
+        didSet {
+            let value = min(max(randomDwellMax, 0), 200)
+            if value != randomDwellMax { randomDwellMax = value }
+            if randomDwellMin > value { randomDwellMin = value }
+            UserDefaults.standard.set(value, forKey: "randomDwellMax")
+        }
+    }
+    @Published var randomSpeed = UserDefaults.standard.object(forKey: "randomSpeed") as? Bool ?? false {
+        didSet { UserDefaults.standard.set(randomSpeed, forKey: "randomSpeed") }
+    }
+    @Published var randomSpeedMin = UserDefaults.standard.object(forKey: "randomSpeedMin") as? Double ?? 80.0 {
+        didSet {
+            let value = min(max(randomSpeedMin, 10), 200)
+            if value != randomSpeedMin { randomSpeedMin = value }
+            if randomSpeedMax < value { randomSpeedMax = value }
+            UserDefaults.standard.set(value, forKey: "randomSpeedMin")
+        }
+    }
+    @Published var randomSpeedMax = UserDefaults.standard.object(forKey: "randomSpeedMax") as? Double ?? 120.0 {
+        didSet {
+            let value = min(max(randomSpeedMax, 10), 200)
+            if value != randomSpeedMax { randomSpeedMax = value }
+            if randomSpeedMin > value { randomSpeedMin = value }
+            UserDefaults.standard.set(value, forKey: "randomSpeedMax")
+        }
+    }
+    @Published var randomSpeedInterval = UserDefaults.standard.object(forKey: "randomSpeedInterval") as? Double ?? 20.0 {
+        didSet {
+            let value = min(max(randomSpeedInterval, 1), 300)
+            if value != randomSpeedInterval { randomSpeedInterval = value }
+            UserDefaults.standard.set(value, forKey: "randomSpeedInterval")
+        }
+    }
     @Published var traffic = UserDefaults.standard.object(forKey: "traffic") as? Bool ?? false {
         didSet { UserDefaults.standard.set(traffic, forKey: "traffic") }
     }
@@ -72,6 +117,7 @@ final class RouteEngine: ObservableObject {
     private var next = 1
     private var here = CLLocationCoordinate2D()
     private var speed = 0.0, wait = 0.0, phase = 0.0, factor = 1.0
+    private var speedPhase = 0.0, speedFactor = 1.0
 
     func applyPreset(_ preset: TravelPreset) {
         kmh = preset.kmh
@@ -159,6 +205,8 @@ final class RouteEngine: ObservableObject {
         speed = 0
         wait = 0
         phase = 0
+        speedPhase = 0
+        speedFactor = 1
         paused = false
         arrived = false
         progress = 0
@@ -216,6 +264,18 @@ final class RouteEngine: ObservableObject {
     }
 
     private func drive(_ dt: TimeInterval) {
+        if randomSpeed {
+            speedPhase -= dt
+            if speedPhase <= 0 {
+                let lower = min(randomSpeedMin, randomSpeedMax) / 100
+                let upper = max(randomSpeedMin, randomSpeedMax) / 100
+                speedFactor = .random(in: lower...upper)
+                speedPhase = randomSpeedInterval
+            }
+        } else {
+            speedFactor = 1
+            speedPhase = 0
+        }
         if traffic {
             phase -= dt
             if phase <= 0 {
@@ -228,7 +288,7 @@ final class RouteEngine: ObservableObject {
         } else {
             factor = 1
         }
-        let goal = kmh / 3.6 * factor
+        let goal = kmh / 3.6 * factor * speedFactor
         let rate = (walking ? 1.2 : 3.2) * dt
         speed += max(-rate, min(rate, goal - speed))
         var budget = speed * dt
@@ -239,7 +299,17 @@ final class RouteEngine: ObservableObject {
             if gap <= budget {
                 budget -= gap
                 here = path[next]
-                if stopAt.contains(next) { wait = dwell; speed = 0; budget = 0 }
+                if stopAt.contains(next) {
+                    if randomDwell {
+                        let lower = min(randomDwellMin, randomDwellMax) / 100
+                        let upper = max(randomDwellMin, randomDwellMax) / 100
+                        wait = dwell * .random(in: lower...upper)
+                    } else {
+                        wait = dwell
+                    }
+                    speed = 0
+                    budget = 0
+                }
                 next += 1
             } else {
                 let f = budget / gap

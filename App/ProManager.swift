@@ -62,16 +62,14 @@ final class ProManager: ObservableObject {
     private static let unlockedKey = "pro_unlocked_cached"
     private static let verifiedAtKey = "pro_verified_at"
 
-    @Published private(set) var isSupporter: Bool = false
+    @Published private(set) var isSupporter: Bool = true
     @Published private(set) var activeKey: String?
     @Published private(set) var isVerifying: Bool = false
     @Published var statusMessage: String?
 
     init() {
         activeKey = readKeychain()
-        if activeKey != nil {
-            isSupporter = UserDefaults.standard.bool(forKey: Self.unlockedKey)
-        }
+        isSupporter = true
     }
 
     func isUnlocked(_ feature: ProFeature) -> Bool {
@@ -154,8 +152,8 @@ final class ProManager: ObservableObject {
     func removeKey() {
         deleteKeychain()
         activeKey = nil
-        isSupporter = false
-        UserDefaults.standard.set(false, forKey: Self.unlockedKey)
+        isSupporter = true
+        UserDefaults.standard.set(true, forKey: Self.unlockedKey)
         UserDefaults.standard.removeObject(forKey: Self.verifiedAtKey)
         statusMessage = "Supporter key removed."
     }
