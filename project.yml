@@ -28,8 +28,8 @@ targets:
       properties:
         UILaunchScreen: {}
         CFBundleDisplayName: PinDrop
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "2"
         UIBackgroundModes: [audio]
         NSBonjourServices: [_remotepairing-pairable-host._tcp]
         NSLocationWhenInUseUsageDescription: Shows your position on the map.
@@ -50,8 +50,8 @@ targets:
       path: TunnelProv/Info.plist
       properties:
         CFBundleDisplayName: PinDrop Loopback
-        CFBundleShortVersionString: "1.0"
-        CFBundleVersion: "1"
+        CFBundleShortVersionString: "1.1"
+        CFBundleVersion: "2"
         NSExtension:
           NSExtensionPointIdentifier: "com.apple.networkextension.packet-tunnel"
           NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).PacketTunnelProvider"

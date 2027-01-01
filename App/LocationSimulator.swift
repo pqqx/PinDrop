@@ -176,6 +176,8 @@ final class LocationSimulator: ObservableObject {
 
     nonisolated static let pairingURL = URL.documentsDirectory.appending(path: "pairing.plist")
 
+    var currentOrTarget: CLLocationCoordinate2D? { current ?? target }
+
     init() {
         pathMonitor.pathUpdateHandler = { [weak self] path in
             let cellularOnly = path.usesInterfaceType(.cellular) && !path.usesInterfaceType(.wifi)
@@ -265,6 +267,42 @@ final class LocationSimulator: ObservableObject {
         keepAlive.start()
         scheduleTimer(interval: 1.0)
         tick()
+    }
+
+    func startRoute(from coord: CLLocationCoordinate2D, step: @escaping (TimeInterval) -> CLLocationCoordinate2D) {
+        guard active else {
+            start(coord, step: step)
+            return
+        }
+        stopRun += 1
+        stopping = false
+        stopFailed = false
+        lastError = nil
+        self.step = step
+        isRoute = true
+        isJoystick = false
+        joyX = 0
+        joyY = 0
+        lastTick = Date()
+        target = coord
+        status = "Simulating"
+        keepAlive.start()
+        scheduleTimer(interval: 1.0)
+        tick()
+    }
+
+    func holdPosition() {
+        step = nil
+        isRoute = false
+        isJoystick = false
+        joyX = 0
+        joyY = 0
+        if let coord = current ?? target { target = coord }
+        lastTick = Date()
+        if active {
+            status = "Simulating"
+            scheduleTimer(interval: 1.0)
+        }
     }
 
     func startJoystick(from coord: CLLocationCoordinate2D, speedKMH: Double) {

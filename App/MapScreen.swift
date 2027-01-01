@@ -10,6 +10,7 @@ struct MapScreen: View {
     let onRequestSupporter: (ProFeature?) -> Void
 
     @AppStorage("mapStyleMode") private var mapStyleMode = 0
+    @AppStorage("mapTapAction") private var mapTapAction = 0
     @AppStorage("mph") private var mph = false
     @AppStorage("accent") private var accent = 0
 
@@ -18,6 +19,7 @@ struct MapScreen: View {
     @State private var camera = MapCameraPosition.userLocation(fallback: .automatic)
     @State private var locator = CLLocationManager()
     @State private var building = false
+    @State private var planningID = 0
     @State private var followPuck = false
     @State private var showJoystick = false
     @State private var pulse = false
@@ -97,13 +99,7 @@ struct MapScreen: View {
                     if !results.isEmpty {
                         withAnimation(.easeOut(duration: 0.2)) { results = [] }
                     } else if let c = proxy.convert(point, from: .local) {
-                        if simulator.active && !simulator.isRoute {
-                            simulator.moveTo(c)
-                            toast.show("Teleported!", icon: "location.fill")
-                        } else if !simulator.active {
-                            route.stops.append(c)
-                            route.resetComputed()
-                        }
+                        destinationSelected(c)
                     }
                 }
             }
@@ -131,8 +127,19 @@ struct MapScreen: View {
         }
         .safeAreaInset(edge: .top) { searchCard }
         .safeAreaInset(edge: .bottom) { controlCard }
+        .overlay(alignment: .top) {
+            if building {
+                Label("Planning route…", systemImage: "point.topleft.down.to.point.bottomright.curvepath")
+                    .font(.caption.weight(.semibold))
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial, in: Capsule())
+                    .padding(.top, 70)
+            }
+        }
         .onAppear {
             locator.requestWhenInUseAuthorization()
+            locator.startUpdatingLocation()
             withAnimation(.easeInOut(duration: 1.4).repeatForever(autoreverses: true)) {
                 pulse = true
             }
@@ -144,7 +151,13 @@ struct MapScreen: View {
             }
         }
         .onChange(of: simulator.active) { _, isActive in
-            if !isActive { showJoystick = false }
+            if !isActive {
+                showJoystick = false
+                cancelPlanning()
+            }
+        }
+        .onChange(of: simulator.stopping) { _, stopping in
+            if stopping { cancelPlanning() }
         }
         .sensoryFeedback(.success, trigger: simulator.current != nil)
         .sensoryFeedback(.impact, trigger: route.stops.count)
@@ -250,6 +263,7 @@ struct MapScreen: View {
                         onRequestSupporter(.joystick)
                         return
                     }
+                    cancelPlanning()
                     withAnimation(.spring(response: 0.35, dampingFraction: 0.8)) {
                         showJoystick.toggle()
                         if showJoystick, let c = simulator.current ?? route.stops.first {
@@ -330,6 +344,12 @@ struct MapScreen: View {
                     }
                 }
             }
+
+            Picker("Map tap", selection: $mapTapAction) {
+                Text("Teleport").tag(0)
+                Text("Walk here").tag(1)
+            }
+            .pickerStyle(.segmented)
 
             if simulator.status.hasPrefix("Disconnected") || simulator.stopFailed {
                 HStack(spacing: 6) {
@@ -444,6 +464,7 @@ struct MapScreen: View {
                             onRequestSupporter(.joystick)
                             return
                         }
+                        cancelPlanning()
                         withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
                             showJoystick.toggle()
                             if showJoystick, let c = simulator.current ?? route.stops.first {
@@ -456,6 +477,7 @@ struct MapScreen: View {
                 }
                 big("Stop", "stop.fill", tint: .red) {
                     showJoystick = false
+                    cancelPlanning()
                     simulator.stop()
                     route.resetComputed()
                 }
@@ -469,17 +491,24 @@ struct MapScreen: View {
         } else if route.stops.isEmpty {
             HStack(spacing: 8) {
                 Image(systemName: "hand.tap.fill").foregroundStyle(accentColor)
-                Text("Tap anywhere on the map or search to drop a pin.")
+                Text(mapTapAction == 1 ? "Tap a destination to walk there." : "Tap anywhere on the map or search to drop a pin.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
         } else {
             if route.stops.count == 1 {
-                big("Teleport here", "location.fill") {
-                    History.add(route.stops)
-                    simulator.start(route.stops[0])
-                    toast.show("Teleporting…", icon: "location.fill")
+                HStack(spacing: 10) {
+                    big("Teleport here", "location.fill") {
+                        History.add(route.stops)
+                        simulator.start(route.stops[0])
+                        toast.show("Teleporting…", icon: "location.fill")
+                    }
+                    big("Walk here", "figure.walk") {
+                        guard let destination = route.stops.first else { return }
+                        walk(to: destination)
+                    }
+                    .disabled(building)
                 }
             } else {
                 big(building ? "Planning…" : "Start route (\(route.stops.count))", "play.fill") {
@@ -488,7 +517,11 @@ struct MapScreen: View {
                 .disabled(building)
             }
             HStack(spacing: 16) {
-                Button { _ = route.stops.popLast(); route.resetComputed() } label: {
+                Button {
+                    cancelPlanning()
+                    _ = route.stops.popLast()
+                    route.resetComputed()
+                } label: {
                     Label("Undo", systemImage: "arrow.uturn.backward")
                 }
                 Button {
@@ -518,14 +551,26 @@ struct MapScreen: View {
         }
     }
 
+    private func cancelPlanning() {
+        planningID += 1
+        building = false
+        route.cancelBuild()
+    }
+
     private func plan(start: Bool) {
+        guard !building else { return }
+        planningID += 1
+        let request = planningID
         building = true
         Task {
-            defer { building = false }
-            guard await route.build() else { return }
+            defer {
+                if request == planningID { building = false }
+            }
+            let built = await route.build()
+            guard request == planningID, built else { return }
             if start {
                 History.add(route.stops)
-                simulator.start(route.path[0]) { route.advance($0) }
+                simulator.startRoute(from: route.path[0]) { route.advance($0) }
                 toast.show("Route started", icon: "play.fill")
             } else {
                 withAnimation { camera = .automatic }
@@ -533,14 +578,61 @@ struct MapScreen: View {
         }
     }
 
-    private func show(_ c: CLLocationCoordinate2D) {
-        if simulator.active && !simulator.isRoute {
+    private func destinationSelected(_ c: CLLocationCoordinate2D) {
+        guard !building else { return }
+        if mapTapAction == 1 {
+            walk(to: c)
+        } else if simulator.active {
+            showJoystick = false
+            if simulator.isJoystick { simulator.stopJoystick() }
             simulator.moveTo(c)
+            route.resetComputed()
             toast.show("Teleported!", icon: "location.fill")
-        } else if !simulator.active {
+        } else {
             route.stops.append(c)
             route.resetComputed()
         }
+    }
+
+    private func walk(to destination: CLLocationCoordinate2D) {
+        guard !building, !simulator.stopping else { return }
+        guard simulator.hasPairing else {
+            tab = 2
+            toast.show("Finish connection setup before starting a route", icon: "wrench.and.screwdriver.fill")
+            return
+        }
+        guard let start = simulator.currentOrTarget ?? locator.location?.coordinate else {
+            toast.show("Current location unavailable. Enable location access or drop a start pin first.", icon: "exclamationmark.triangle.fill")
+            return
+        }
+        showJoystick = false
+        if simulator.isJoystick { simulator.stopJoystick() }
+        route.stops = [start, destination]
+        route.resetComputed()
+        planningID += 1
+        let request = planningID
+        building = true
+        if simulator.isRoute { route.paused = true }
+        Task {
+            defer {
+                if request == planningID { building = false }
+            }
+            let built = await route.build()
+            guard request == planningID else { return }
+            guard built else {
+                guard !route.info.isEmpty else { return }
+                simulator.holdPosition()
+                toast.show(route.info, icon: "exclamationmark.triangle.fill")
+                return
+            }
+            History.add(route.stops)
+            simulator.startRoute(from: route.path[0]) { route.advance($0) }
+            toast.show("Walking to destination", icon: "figure.walk")
+        }
+    }
+
+    private func show(_ c: CLLocationCoordinate2D) {
+        destinationSelected(c)
         results = []
         search = ""
         withAnimation {

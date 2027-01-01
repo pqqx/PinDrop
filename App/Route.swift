@@ -118,13 +118,19 @@ final class RouteEngine: ObservableObject {
     private var here = CLLocationCoordinate2D()
     private var speed = 0.0, wait = 0.0, phase = 0.0, factor = 1.0
     private var speedPhase = 0.0, speedFactor = 1.0
+    private var buildGeneration = 0
 
     func applyPreset(_ preset: TravelPreset) {
         kmh = preset.kmh
         walking = (preset == .walk)
     }
 
+    func cancelBuild() {
+        buildGeneration += 1
+    }
+
     func resetComputed() {
+        cancelBuild()
         path = []
         info = ""
         total = 0
@@ -137,6 +143,7 @@ final class RouteEngine: ObservableObject {
 
     func loadImportedPath(_ coords: [CLLocationCoordinate2D]) {
         guard !coords.isEmpty else { return }
+        cancelBuild()
         if coords.count == 1 {
             stops = coords
             resetComputed()
@@ -156,6 +163,8 @@ final class RouteEngine: ObservableObject {
     }
 
     func build() async -> Bool {
+        buildGeneration += 1
+        let generation = buildGeneration
         let points = stops
         guard points.count > 1 else {
             info = "Add at least 2 stops"
@@ -176,14 +185,17 @@ final class RouteEngine: ObservableObject {
                 request.destination = MKMapItem(placemark: MKPlacemark(coordinate: b))
                 request.transportType = walking ? .walking : .automobile
                 guard let line = try? await MKDirections(request: request).calculate().routes.first?.polyline else {
+                    guard generation == buildGeneration else { return false }
                     info = "No road route found. Turn off Follow roads for straight lines."
                     return false
                 }
+                guard generation == buildGeneration else { return false }
                 leg = UnsafeBufferPointer(start: line.points(), count: line.pointCount).map(\.coordinate)
             }
             full += leg
             marks.insert(full.count - 1)
         }
+        guard generation == buildGeneration else { return false }
         path = full
         stopAt = marks
         recomputeTotals()
