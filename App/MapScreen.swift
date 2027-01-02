@@ -498,17 +498,18 @@ struct MapScreen: View {
             .padding(.vertical, 4)
         } else {
             if route.stops.count == 1 {
-                HStack(spacing: 10) {
-                    big("Teleport here", "location.fill") {
-                        History.add(route.stops)
-                        simulator.start(route.stops[0])
-                        toast.show("Teleporting…", icon: "location.fill")
-                    }
+                if mapTapAction == 1 {
                     big("Move here", "location.north.line") {
                         guard let destination = route.stops.first else { return }
                         move(to: destination)
                     }
                     .disabled(building)
+                } else {
+                    big("Teleport here", "location.fill") {
+                        History.add(route.stops)
+                        simulator.start(route.stops[0])
+                        toast.show("Teleporting…", icon: "location.fill")
+                    }
                 }
             } else {
                 big(building ? "Planning…" : "Start route (\(route.stops.count))", "play.fill") {
