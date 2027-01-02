@@ -1,0 +1,50 @@
+{
+ "name": "PinDrop Location Spoofer",
+ "description": "Location spoofers for WhatsApp, Snapchat, Life360 and Find My.",
+ "packages": [
+  {
+   "id": "com.landon.findmy-location-spoofer",
+   "name": "Find My Location Spoofer",
+   "version": "1.0.0",
+   "author": "Landon0401",
+   "description": "Spoof the location the Find My app reads from CoreLocation. Set a saved place, paste a Google or Apple Maps link, or type latitude and longitude, then inject Find My from the Apps tab.",
+   "section": "Apps",
+   "app": "com.apple.findmy",
+   "file": "packages/com.landon.findmy-location-spoofer-1.0.0.json",
+   "sha256": "2ccc3bc7cf8ea4602195b629fb571da9d2fc0a0b6f24a19b064ae5cb2c16f128"
+  },
+  {
+   "id": "com.landon.life360-location-spoofer",
+   "name": "Life360 Location Spoofer",
+   "version": "1.0.0",
+   "author": "Landon0401",
+   "description": "Spoof the location Life360 reads from CoreLocation. Set a saved place, paste a Google or Apple Maps link, or type latitude and longitude, then inject Life360 from the Apps tab.",
+   "section": "Apps",
+   "app": "com.life360.safetymap",
+   "file": "packages/com.landon.life360-location-spoofer-1.0.0.json",
+   "sha256": "0da13873a25e3921337f4edd84b7bc3dde8bd407610233b026a226ae86cb828a"
+  },
+  {
+   "id": "com.landon.snapchat-location-spoofer",
+   "name": "Snapchat Location Spoofer",
+   "version": "1.0.0",
+   "author": "Landon0401",
+   "description": "Spoof the location Snapchat reads from CoreLocation. Set a saved place, paste a Google or Apple Maps link, or type latitude and longitude, then inject Snapchat from the Apps tab.",
+   "section": "Apps",
+   "app": "com.toyopagroup.picaboo",
+   "file": "packages/com.landon.snapchat-location-spoofer-1.0.0.json",
+   "sha256": "b4d0d3fdce5b1aede8276b3a296abc7ec7806da3097dea562159e2147984e965"
+  },
+  {
+   "id": "com.landon.wa-location-spoofer",
+   "name": "WhatsApp Location Spoofer",
+   "version": "1.1.0",
+   "author": "Landon0401",
+   "description": "Spoof the location WhatsApp reads from CoreLocation. Set a saved place, paste a Google or Apple Maps link, or type latitude and longitude, then inject WhatsApp from the Apps tab.",
+   "section": "Apps",
+   "app": "net.whatsapp.WhatsApp",
+   "file": "packages/com.landon.wa-location-spoofer-1.1.0.json",
+   "sha256": "4ff7a2ad98012bf0c3d6bb6376200ba6abb9fb9bf8e226971a4ac4dafbe684d9"
+  }
+ ]
+}

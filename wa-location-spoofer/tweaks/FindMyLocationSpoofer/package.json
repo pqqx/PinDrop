@@ -1,0 +1,49 @@
+{
+  "id": "com.landon.findmy-location-spoofer",
+  "name": "Find My Location Spoofer",
+  "version": "1.0.0",
+  "author": "Landon0401",
+  "section": "Apps",
+  "app": "com.apple.findmy",
+  "description": "Spoof the location the Find My app reads from CoreLocation. Set a saved place, paste a Google or Apple Maps link, or type latitude and longitude, then inject Find My from the Apps tab.",
+  "prefs": [
+    { "key": "enabled", "title": "Spoof location", "kind": "switch", "default": true },
+    {
+      "key": "mode",
+      "title": "Location source",
+      "kind": "choice",
+      "default": "Latitude and longitude",
+      "options": ["Latitude and longitude", "Saved place", "Maps link"]
+    },
+    { "key": "latitude", "title": "Latitude (-90 to 90)", "kind": "text", "default": "19.0760" },
+    { "key": "longitude", "title": "Longitude (-180 to 180)", "kind": "text", "default": "72.8777" },
+    {
+      "key": "place",
+      "title": "Saved place",
+      "kind": "choice",
+      "default": "Mumbai, India",
+      "options": [
+        "Mumbai, India",
+        "Delhi, India",
+        "Bengaluru, India",
+        "London, UK",
+        "New York, USA",
+        "Los Angeles, USA",
+        "Dubai, UAE",
+        "Paris, France",
+        "Berlin, Germany",
+        "Tokyo, Japan",
+        "Singapore",
+        "Sydney, Australia",
+        "Sao Paulo, Brazil",
+        "Moscow, Russia",
+        "Toronto, Canada"
+      ]
+    },
+    { "key": "mapsLink", "title": "Maps link (Google or Apple)", "kind": "text", "default": "" },
+    { "key": "accuracy", "title": "Accuracy (metres)", "kind": "slider", "default": 5, "min": 1, "max": 100, "step": 1 },
+    { "key": "altitude", "title": "Altitude (metres)", "kind": "slider", "default": 10, "min": 0, "max": 500, "step": 5 },
+    { "key": "jitter", "title": "Random offset (metres)", "kind": "slider", "default": 0, "min": 0, "max": 500, "step": 10 },
+    { "kind": "note", "title": "Find My is a system app. It shows where this phone is by talking to iOS location services, not only through the app itself. This tweak changes what the Find My app reads, so it may not change the location that other people see on the map. Turn the switch off to use the real location." }
+  ]
+}

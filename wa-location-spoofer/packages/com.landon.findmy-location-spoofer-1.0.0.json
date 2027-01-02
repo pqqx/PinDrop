@@ -1,0 +1,101 @@
+{
+ "id": "com.landon.findmy-location-spoofer",
+ "name": "Find My Location Spoofer",
+ "version": "1.0.0",
+ "author": "Landon0401",
+ "description": "Spoof the location the Find My app reads from CoreLocation. Set a saved place, paste a Google or Apple Maps link, or type latitude and longitude, then inject Find My from the Apps tab.",
+ "section": "Apps",
+ "app": "com.apple.findmy",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "Spoof location",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "mode",
+   "title": "Location source",
+   "kind": "choice",
+   "default": "Latitude and longitude",
+   "options": [
+    "Latitude and longitude",
+    "Saved place",
+    "Maps link"
+   ]
+  },
+  {
+   "key": "latitude",
+   "title": "Latitude (-90 to 90)",
+   "kind": "text",
+   "default": "19.0760"
+  },
+  {
+   "key": "longitude",
+   "title": "Longitude (-180 to 180)",
+   "kind": "text",
+   "default": "72.8777"
+  },
+  {
+   "key": "place",
+   "title": "Saved place",
+   "kind": "choice",
+   "default": "Mumbai, India",
+   "options": [
+    "Mumbai, India",
+    "Delhi, India",
+    "Bengaluru, India",
+    "London, UK",
+    "New York, USA",
+    "Los Angeles, USA",
+    "Dubai, UAE",
+    "Paris, France",
+    "Berlin, Germany",
+    "Tokyo, Japan",
+    "Singapore",
+    "Sydney, Australia",
+    "Sao Paulo, Brazil",
+    "Moscow, Russia",
+    "Toronto, Canada"
+   ]
+  },
+  {
+   "key": "mapsLink",
+   "title": "Maps link (Google or Apple)",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "accuracy",
+   "title": "Accuracy (metres)",
+   "kind": "slider",
+   "default": 5,
+   "min": 1,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "key": "altitude",
+   "title": "Altitude (metres)",
+   "kind": "slider",
+   "default": 10,
+   "min": 0,
+   "max": 500,
+   "step": 5
+  },
+  {
+   "key": "jitter",
+   "title": "Random offset (metres)",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 500,
+   "step": 10
+  },
+  {
+   "kind": "note",
+   "title": "Find My is a system app. It shows where this phone is by talking to iOS location services, not only through the app itself. This tweak changes what the Find My app reads, so it may not change the location that other people see on the map. Turn the switch off to use the real location."
+  }
+ ],
+ "script": "// WhatsApp Location Spoofer - a jinsb tweak for an app (\"app\" in package.json).\n//\n// It hooks the CLLocation getters so that WhatsApp reads the location set in\n// the tweak settings (jinsb > Tweaks tab). In jinsb, a hook runs only when the\n// app calls the method on its main thread; calls on other threads get the real\n// location.\n\n// Saved places: the choice labels in package.json must match these names.\nvar PLACES = {\n  \"Mumbai, India\": [19.0760, 72.8777],\n  \"Delhi, India\": [28.6139, 77.2090],\n  \"Bengaluru, India\": [12.9716, 77.5946],\n  \"London, UK\": [51.5074, -0.1278],\n  \"New York, USA\": [40.7128, -74.0060],\n  \"Los Angeles, USA\": [34.0522, -118.2437],\n  \"Dubai, UAE\": [25.2048, 55.2708],\n  \"Paris, France\": [48.8566, 2.3522],\n  \"Berlin, Germany\": [52.5200, 13.4050],\n  \"Tokyo, Japan\": [35.6762, 139.6503],\n  \"Singapore\": [1.3521, 103.8198],\n  \"Sydney, Australia\": [-33.8688, 151.2093],\n  \"Sao Paulo, Brazil\": [-23.5505, -46.6333],\n  \"Moscow, Russia\": [55.7558, 37.6173],\n  \"Toronto, Canada\": [43.6532, -79.3832]\n};\n\nfunction valid(lat, lon) {\n  return isFinite(lat) && isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;\n}\n\nfunction parseCoordinates(a, b) {\n  var lat = parseFloat(String(a == null ? \"\" : a).trim());\n  var lon = parseFloat(String(b == null ? \"\" : b).trim());\n  return valid(lat, lon) ? [lat, lon] : null;\n}\n\n// Read coordinates from a Google Maps link, an Apple Maps link, a geo: link,\n// or plain \"lat, lon\" text. Returns [lat, lon] or null.\nfunction parseMapsLink(input) {\n  var s = String(input == null ? \"\" : input).trim();\n  if (!s) return null;\n  try { s = decodeURIComponent(s.replace(/\\+/g, \" \")); } catch (e) {}\n  var patterns = [\n    /!3d(-?\\d+(?:\\.\\d+)?)!4d(-?\\d+(?:\\.\\d+)?)/,                                        // google place pin (exact point)\n    /@\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)/,                                  // google.com/maps/@lat,lon,15z\n    /[?&](?:ll|q|query|center|sll|daddr|destination|coordinate)=(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)/, // apple ?ll=, google ?q=, ?query=\n    /\\/maps\\/(?:place|search)\\/(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)/,            // google /maps/place/lat,lon\n    /geo:\\s*(-?\\d+(?:\\.\\d+)?)\\s*,\\s*(-?\\d+(?:\\.\\d+)?)/,                               // geo:lat,lon\n    /^\\s*(-?\\d+(?:\\.\\d+)?)\\s*[,\\s]\\s*(-?\\d+(?:\\.\\d+)?)\\s*$/                           // plain \"lat, lon\"\n  ];\n  for (var i = 0; i < patterns.length; i++) {\n    var m = patterns[i].exec(s);\n    if (m) {\n      var c = parseCoordinates(m[1], m[2]);\n      if (c) return c;\n    }\n  }\n  return null;\n}\n\nvar seenWarnings = {};\nfunction warnOnce(msg) {\n  if (seenWarnings[msg]) return;\n  seenWarnings[msg] = true;\n  log(msg);\n}\n\nfunction baseCoordinate() {\n  var mode = String(pref(\"mode\") || \"Latitude and longitude\");\n  if (mode === \"Saved place\") {\n    var name = String(pref(\"place\") || \"\");\n    var p = PLACES[name];\n    if (p) return [p[0], p[1]];\n    warnOnce(\"saved place is not known; using the real location\");\n    return null;\n  }\n  if (mode === \"Maps link\") {\n    var raw = String(pref(\"mapsLink\") || \"\");\n    if (!raw.trim()) { warnOnce(\"maps link is empty; using the real location\"); return null; }\n    var c = parseMapsLink(raw);\n    if (c) return c;\n    warnOnce(\"no coordinates found in the maps link. Paste a link that has @latitude,longitude or ?ll= in it, or type 'latitude, longitude'. Short links do not contain coordinates; open the link first and copy the full address\");\n    return null;\n  }\n  var d = parseCoordinates(pref(\"latitude\"), pref(\"longitude\"));\n  if (d) return d;\n  warnOnce(\"latitude or longitude is not valid; using the real location\");\n  return null;\n}\n\n// A random offset in metres, chosen once for the session (or when the size changes),\n// so the fake position stays steady and does not look like an exact known point.\nvar jitterRadius = -1, jitterDLat = 0, jitterDLon = 0;\nfunction jitter(base, radius) {\n  if (!(radius > 0)) return base;\n  if (radius !== jitterRadius) {\n    jitterRadius = radius;\n    var dist = Math.sqrt(Math.random()) * radius;\n    var angle = Math.random() * Math.PI * 2;\n    jitterDLat = (dist * Math.cos(angle)) / 111320;\n    var cos = Math.cos(base[0] * Math.PI / 180);\n    jitterDLon = (dist * Math.sin(angle)) / (111320 * Math.max(0.01, Math.abs(cos)));\n  }\n  var lat = base[0] + jitterDLat, lon = base[1] + jitterDLon;\n  if (lat > 90) lat = 90; if (lat < -90) lat = -90;\n  if (lon > 180) lon -= 360; if (lon < -180) lon += 360;\n  return [lat, lon];\n}\n\nfunction spoofedCoordinate() {\n  if (!pref(\"enabled\")) return null;\n  var base = baseCoordinate();\n  if (!base) return null;\n  return jitter(base, Number(pref(\"jitter\")) || 0);\n}\n\nfunction accuracy() {\n  var a = Number(pref(\"accuracy\"));\n  if (!isFinite(a) || a <= 0) a = 5;\n  return a;\n}\n\nfunction altitude() {\n  var a = Number(pref(\"altitude\"));\n  return isFinite(a) ? a : 10;\n}\n\n// The coordinate of every CLLocation WhatsApp reads:\n// [latitude, longitude], or the real value when spoofing is off or invalid.\nhook(\"CLLocation\", \"coordinate\", (self, orig) => {\n  const c = spoofedCoordinate();\n  return c ? c : orig();\n});\n\n// A clean, valid reading so that static and live location updates are accepted.\nhook(\"CLLocation\", \"horizontalAccuracy\", (self, orig) => spoofedCoordinate() ? accuracy() : orig());\nhook(\"CLLocation\", \"verticalAccuracy\", (self, orig) => spoofedCoordinate() ? accuracy() : orig());\nhook(\"CLLocation\", \"altitude\", (self, orig) => spoofedCoordinate() ? altitude() : orig());\nhook(\"CLLocation\", \"speed\", (self, orig) => spoofedCoordinate() ? 0.0 : orig());\nhook(\"CLLocation\", \"course\", (self, orig) => spoofedCoordinate() ? -1.0 : orig());\n\nlog(\"PinDrop Location Spoofer loaded\");\n"
+}
