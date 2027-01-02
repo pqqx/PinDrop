@@ -10,7 +10,6 @@ struct MapScreen: View {
     let onRequestSupporter: (ProFeature?) -> Void
 
     @AppStorage("mapStyleMode") private var mapStyleMode = 0
-    @AppStorage("mapTapAction") private var mapTapAction = 0
     @AppStorage("mph") private var mph = false
     @AppStorage("accent") private var accent = 0
 
@@ -345,12 +344,6 @@ struct MapScreen: View {
                 }
             }
 
-            Picker("Map tap", selection: $mapTapAction) {
-                Text("Teleport").tag(0)
-                Text("Move here").tag(1)
-            }
-            .pickerStyle(.segmented)
-
             if simulator.status.hasPrefix("Disconnected") || simulator.stopFailed {
                 HStack(spacing: 6) {
                     Image(systemName: "exclamationmark.triangle.fill")
@@ -491,25 +484,24 @@ struct MapScreen: View {
         } else if route.stops.isEmpty {
             HStack(spacing: 8) {
                 Image(systemName: "hand.tap.fill").foregroundStyle(accentColor)
-                Text(mapTapAction == 1 ? "Tap a destination to move there using the current speed and route settings." : "Tap anywhere on the map or search to drop a pin.")
+                Text("Tap anywhere on the map or search to drop a pin.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
             .padding(.vertical, 4)
         } else {
             if route.stops.count == 1 {
-                if mapTapAction == 1 {
-                    big("Move here", "location.north.line") {
-                        guard let destination = route.stops.first else { return }
-                        move(to: destination)
-                    }
-                    .disabled(building)
-                } else {
+                HStack(spacing: 10) {
                     big("Teleport here", "location.fill") {
                         History.add(route.stops)
                         simulator.start(route.stops[0])
                         toast.show("Teleporting…", icon: "location.fill")
                     }
+                    big("Move here", "location.north.line") {
+                        guard let destination = route.stops.first else { return }
+                        move(to: destination)
+                    }
+                    .disabled(building)
                 }
             } else {
                 big(building ? "Planning…" : "Start route (\(route.stops.count))", "play.fill") {
@@ -581,15 +573,13 @@ struct MapScreen: View {
 
     private func destinationSelected(_ c: CLLocationCoordinate2D) {
         guard !building else { return }
-        if mapTapAction == 1 {
-            move(to: c)
-        } else if simulator.active {
+        if simulator.active && !simulator.isRoute {
             showJoystick = false
             if simulator.isJoystick { simulator.stopJoystick() }
             simulator.moveTo(c)
             route.resetComputed()
             toast.show("Teleported!", icon: "location.fill")
-        } else {
+        } else if !simulator.active {
             route.stops.append(c)
             route.resetComputed()
         }
