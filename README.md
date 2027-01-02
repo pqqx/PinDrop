@@ -6,7 +6,7 @@ Clean-room iOS location simulation app built with SwiftUI and upstream [`jkcoxso
 
 - **Direct `jkcoxson/idevice` backend (MIT):** Uses upstream `idevice-ffi` directly for `RPPairing`, `RSD`, `LocationSimulation`, and on-device `pairable_host_accept` pairing—no SideInstaller forks or code.
 - **Map & Controls:** Ultra-thin glass search bar with coordinate/Google Maps/Apple Maps link paste, map style cycling (Standard / Hybrid / Satellite), animated simulated location puck with heading arrow, and floating utility rail.
-- **Live Teleport, Walk Here & Virtual Joystick:** Choose Teleport or Walk Here for map taps. Walk Here automatically routes from the current simulated or device location to the tapped destination, or steer smoothly with the draggable radial joystick.
+- **Live Teleport, Move Here & Virtual Joystick:** Choose Teleport or Move Here for map taps. Move Here automatically routes from the current simulated or device location to the tapped destination using the current speed and route settings; it is not limited to walking. You can also steer smoothly with the draggable radial joystick.
 - **Routes & GPX 1.1:** Multi-stop routes following roads or walking paths, speed presets (`Walk`, `Bike`, `City`, `Highway`), stop-and-go traffic, configurable random dwell/speed ranges, loop & back-and-forth modes, natural GPS drift, and GPX import/export.
 - **On-Device Pairing & External/Built-in VPN:**
   - **Free Apple certs:** Defaults to **Use External VPN (LocalDevVPN / StosVPN)** and hides built-in VPN controls/errors.

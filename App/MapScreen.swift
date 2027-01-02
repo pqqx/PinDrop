@@ -347,7 +347,7 @@ struct MapScreen: View {
 
             Picker("Map tap", selection: $mapTapAction) {
                 Text("Teleport").tag(0)
-                Text("Walk here").tag(1)
+                Text("Move here").tag(1)
             }
             .pickerStyle(.segmented)
 
@@ -491,7 +491,7 @@ struct MapScreen: View {
         } else if route.stops.isEmpty {
             HStack(spacing: 8) {
                 Image(systemName: "hand.tap.fill").foregroundStyle(accentColor)
-                Text(mapTapAction == 1 ? "Tap a destination to walk there." : "Tap anywhere on the map or search to drop a pin.")
+                Text(mapTapAction == 1 ? "Tap a destination to move there using the current speed and route settings." : "Tap anywhere on the map or search to drop a pin.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
             }
@@ -504,9 +504,9 @@ struct MapScreen: View {
                         simulator.start(route.stops[0])
                         toast.show("Teleporting…", icon: "location.fill")
                     }
-                    big("Walk here", "figure.walk") {
+                    big("Move here", "location.north.line") {
                         guard let destination = route.stops.first else { return }
-                        walk(to: destination)
+                        move(to: destination)
                     }
                     .disabled(building)
                 }
@@ -581,7 +581,7 @@ struct MapScreen: View {
     private func destinationSelected(_ c: CLLocationCoordinate2D) {
         guard !building else { return }
         if mapTapAction == 1 {
-            walk(to: c)
+            move(to: c)
         } else if simulator.active {
             showJoystick = false
             if simulator.isJoystick { simulator.stopJoystick() }
@@ -594,7 +594,7 @@ struct MapScreen: View {
         }
     }
 
-    private func walk(to destination: CLLocationCoordinate2D) {
+    private func move(to destination: CLLocationCoordinate2D) {
         guard !building, !simulator.stopping else { return }
         guard simulator.hasPairing else {
             tab = 2
@@ -627,7 +627,7 @@ struct MapScreen: View {
             }
             History.add(route.stops)
             simulator.startRoute(from: route.path[0]) { route.advance($0) }
-            toast.show("Walking to destination", icon: "figure.walk")
+            toast.show("Moving to destination", icon: "location.north.line")
         }
     }
 

@@ -279,7 +279,7 @@ struct ConnectView: View {
 
     private var diagnosticsReport: String {
         """
-        PinDrop 1.1 (MIT / upstream jkcoxson/idevice)
+        PinDrop 1.2 (MIT / upstream jkcoxson/idevice)
         iOS \(UIDevice.current.systemVersion)
         Pairing file: \(simulator.hasPairing)
         Notifications: \(alerts)
@@ -640,13 +640,13 @@ struct SettingsView: View {
                 }
 
                 Section("About") {
-                    LabeledContent("Version", value: "1.1")
+                    LabeledContent("Version", value: "1.2")
                     LabeledContent("License", value: "MIT")
                     Link("Join Discord Community", destination: URL(string: "https://discord.gg/aYRRA5cNsg")!)
                     Link("Powered by jkcoxson/idevice (MIT)", destination: URL(string: "https://github.com/jkcoxson/idevice")!)
                     NavigationLink("Open Source & Privacy") {
                         List {
-                            Text("PinDrop 1.1 is a clean-room SwiftUI app licensed under the MIT License.")
+                            Text("PinDrop 1.2 is a clean-room SwiftUI app licensed under the MIT License.")
                             Text("Device communication uses upstream jkcoxson/idevice (Copyright 2026 Jackson Coxson, MIT License).")
                             Text("No accounts, no analytics, and no tracking. Your pairing file and routes stay on this iPhone.")
                         }
